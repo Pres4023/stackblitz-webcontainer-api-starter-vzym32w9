@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CRM Inventario Innovador - SolProtect</title>
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@0.368.0"></script>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background-color: #f9fafb;
+    }
+    .card-hover {
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .card-hover:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+    }
+    .btn-primary {
+      background-color: #1e40af;
+      border-color: #1e40af;
+    }
+    .btn-primary:hover {
+      background-color: #1e3a8a;
+    }
+    .badge-stock {
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .badge-low {
+      background-color: #ef4444;
+    }
+    .badge-high {
+      background-color: #10b981;
+    }
+    .sidebar {
+      transition: all 0.3s ease;
+    }
+    .sidebar.collapsed {
+      width: 70px;
+    }
+    .sidebar.collapsed .sidebar-label {
+      display: none;
+    }
+    .sidebar.collapsed .sidebar-icon {
+      margin-left: 0 !important;
+    }
+    .sidebar-item {
+      transition: all 0.2s ease;
+    }
+    .sidebar-item:hover {
+      background-color: #f3f4f6;
+      border-radius: 8px;
+    }
+    .search-input {
+      border-radius: 12px;
+    }
+    .table th {
+      font-weight: 600;
+      color: #374151;
+    }
+    .modal-content {
+      border-radius: 16px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    }
+    .chart-container {
+      height: 200px;
+    }
+  </style>
+</head>
+<body class="bg-gray-50">
+
+  <!-- Sidebar -->
+  <div class="d-flex" id="wrapper">
+    <div class="bg-white sidebar border-end d-flex flex-column min-vh-100" id="sidebar">
+      <div class="p-3 text-center border-bottom">
+        <button class="btn btn-sm btn-outline-secondary rounded-circle d-md-none mb-3" id="toggleSidebar">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <img src="https://placehold.co/60x60/1e40af/ffffff?text=CI" alt="Logo" class="rounded-circle mb-2">
+        <h6 class="fw-bold text-gray-800 sidebar-label">CRM Inventario</h6>
+      </div>
+
+      <div class="flex-grow-1 px-2 py-3">
+        <ul class="nav flex-column">
+          <li class="nav-item">
+            <a href="#" class="nav-link text-gray-700 sidebar-item active" data-page="dashboard">
+              <i data-lucide="home" class="w-5 h-5 me-2 sidebar-icon"></i>
+              <span class="sidebar-label">Dashboard</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="#" class="nav-link text-gray-700 sidebar-item" data-page="products">
+              <i data-lucide="package" class="w-5 h-5 me-2 sidebar-icon"></i>
+              <span class="sidebar-label">Productos</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="#" class="nav-link text-gray-700 sidebar-item" data-page="suppliers">
+              <i data-lucide="users" class="w-5 h-5 me-2 sidebar-icon"></i>
+              <span class="sidebar-label">Proveedores</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="#" class="nav-link text-gray-700 sidebar-item" data-page="reports">
+              <i data-lucide="bar-chart-2" class="w-5 h-5 me-2 sidebar-icon"></i>
+              <span class="sidebar-label">Reportes</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="#" class="nav-link text-gray-700 sidebar-item" data-page="settings">
+              <i data-lucide="settings" class="w-5 h-5 me-2 sidebar-icon"></i>
+              <span class="sidebar-label">Configuración</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div class="p-3 border-top">
+        <div class="d-flex align-items-center">
+          <img src="https://placehold.co/40x40/6366f1/ffffff?text=U" alt="User" class="rounded-circle me-2">
+          <div class="d-none d-md-block">
+            <small class="text-gray-700">Administrador</small>
+            <div class="text-xs text-gray-500">Admin</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-grow-1" id="main-content">
+      <!-- Header -->
+      <nav class="navbar navbar-light bg-white shadow-sm px-4">
+        <div class="container-fluid">
+          <form class="d-flex w-100 max-w-md">
+            <input class="form-control search-input me-2" type="search" placeholder="Buscar productos..." id="searchInput">
+            <button class="btn btn-outline-secondary" type="button"><i data-lucide="search" class="w-4 h-4"></i></button>
+          </form>
+          <div class="d-flex gap-3">
+            <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#addProductModal">
+              <i data-lucide="plus" class="w-4 h-4 me-1"></i> Agregar
+            </button>
+            <div class="dropdown">
+              <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                <i data-lucide="bell" class="w-4 h-4"></i>
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" href="#">Notificación 1</a></li>
+                <li><a class="dropdown-item" href="#">Notificación 2</a></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      <!-- Dashboard Page -->
+      <div class="p-4" id="page-dashboard" style="display: block;">
+        <div class="row mb-4">
+          <div class="col-md-3 col-6">
+            <div class="card card-hover border-0 shadow-sm">
+              <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                  <div>
+                    <p class="text-muted mb-1">Total Productos</p>
+                    <h3 class="fw-bold" id="totalProducts">0</h3>
+                  </div>
+                  <div class="bg-blue-100 p-3 rounded-full">
+                    <i data-lucide="package" class="w-6 h-6 text-blue-600"></i>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-3 col-6">
+            <div class="card card-hover border-0 shadow-sm">
+              <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                  <div>
+                    <p class="text-muted mb-1">Bajo Stock</p>
+                    <h3 class="fw-bold text-red-600" id="lowStock">0</h3>
+                  </div>
+                  <div class="bg-red-100 p-3 rounded-full">
+                    <i data-lucide="alert-triangle" class="w-6 h-6 text-red-600"></i>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-3 col-6">
+            <div class="card card-hover border-0 shadow-sm">
+              <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                  <div>
+                    <p class="text-muted mb-1">Valor Total</p>
+                    <h3 class="fw-bold" id="totalValue">$0</h3>
+                  </div>
+                  <div class="bg-green-100 p-3 rounded-full">
+                    <i data-lucide="dollar-sign" class="w-6 h-6 text-green-600"></i>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-3 col-6">
+            <div class="card card-hover border-0 shadow-sm">
+              <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                  <div>
+                    <p class="text-muted mb-1">Proveedores</p>
+                    <h3 class="fw-bold" id="totalSuppliers">0</h3>
+                  </div>
+                  <div class="bg-purple-100 p-3 rounded-full">
+                    <i data-lucide="users" class="w-6 h-6 text-purple-600"></i>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-lg-8 mb-4">
+            <div class="card card-hover border-0 shadow-sm">
+              <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold">Inventario por Categoría</h5>
+                <select class="form-select form-select-sm w-auto" id="filterCategory">
+                  <option value="">Todas</option>
+                  <option value="Electrónica">Electrónica</option>
+                  <option value="Hogar">Hogar</option>
+                  <option value="Oficina">Oficina</option>
+                </select>
+              </div>
+              <div class="card-body">
+                <canvas id="inventoryChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-4 mb-4">
+            <div class="card card-hover border-0 shadow-sm">
+              <div class="card-header bg-white border-0">
+                <h5 class="mb-0 fw-bold">Alertas de Stock</h5>
+              </div>
+              <div class="card-body p-0">
+                <ul class="list-group list-group-flush" id="lowStockList">
+                  <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <span>No hay alertas</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Products Page -->
+      <div class="p-4 d-none" id="page-products">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h2 class="fw-bold">Gestión de Productos</h2>
+          <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addProductModal">
+            <i data-lucide="plus" class="w-4 h-4 me-1"></i> Nuevo Producto
+          </button>
+        </div>
+
+        <div class="card card-hover border-0 shadow-sm">
+          <div class="card-body">
+            <table class="table table-hover">
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th>Categoría</th>
+                  <th>Stock</th>
+                  <th>Precio</th>
+                  <th>Proveedor</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="productTableBody">
+                <tr>
+                  <td colspan="6" class="text-center">Cargando productos...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Suppliers Page -->
+      <div class="p-4 d-none" id="page-suppliers">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h2 class="fw-bold">Proveedores</h2>
+          <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addSupplierModal">
+            <i data-lucide="plus" class="w-4 h-4 me-1"></i> Nuevo Proveedor
+          </button>
+        </div>
+
+        <div class="card card-hover border-0 shadow-sm">
+          <div class="card-body">
+            <table class="table table-hover">
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th>Contacto</th>
+                  <th>Teléfono</th>
+                  <th>Email</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="supplierTableBody">
+                <tr>
+                  <td colspan="5" class="text-center">Cargando proveedores...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reports Page -->
+      <div class="p-4 d-none" id="page-reports">
+        <h2 class="fw-bold mb-4">Reportes de Inventario</h2>
+        <div class="row">
+          <div class="col-md-6 mb-4">
+            <div class="card card-hover border-0 shadow-sm">
+              <div class="card-body">
+                <h5 class="fw-bold mb-3">Productos más vendidos</h5>
+                <ul class="list-group">
+                  <li class="list-group-item d-flex justify-content-between">
+                    <span>Laptop Pro X1</span>
+                    <span class="badge bg-success">24</span>
+                  </li>
+                  <li class="list-group-item d-flex justify-content-between">
+                    <span>Monitor 4K</span>
+                    <span class="badge bg-success">18</span>
+                  </li>
+                  <li class="list-group-item d-flex justify-content-between">
+                    <span>Teclado Mecánico</span>
+                    <span class="badge bg-success">15</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6 mb-4">
+            <div class="card card-hover border-0 shadow-sm">
+              <div class="card-body">
+                <h5 class="fw-bold mb-3">Rotación de Inventario</h5>
+                <div class="d-flex justify-content-between align-items-center">
+                  <span class="text-muted">Velocidad de rotación</span>
+                  <span class="fw-bold text-blue-600">4.2x/mes</span>
+                </div>
+                <div class="mt-3 progress" style="height: 10px;">
+                  <div class="progress-bar bg-blue-600" role="progressbar" style="width: 85%" aria-valuenow="85" aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Settings Page -->
+      <div class="p-4 d-none" id="page-settings">
+        <h2 class="fw-bold mb-4">Configuración</h2>
+        <div class="row">
+          <div class="col-md-6">
+            <div class="card card-hover border-0 shadow-sm">
+              <div class="card-header bg-white border-0">
+                <h5 class="fw-bold">Notificaciones</h5>
+              </div>
+              <div class="card-body">
+                <div class="form-check mb-3">
+                  <input class="form-check-input" type="checkbox" id="notifyLowStock" checked>
+                  <label class="form-check-label" for="notifyLowStock">Alertar cuando el stock esté bajo</label>
+                </div>
+                <div class="form-check mb-3">
+                  <input class="form-check-input" type="checkbox" id="notifyExpiry" checked>
+                  <label class="form-check-label" for="notifyExpiry">Alertar por fechas de vencimiento</label>
+                </div>
+                <div class="form-group mb-3">
+                  <label class="form-label">Stock mínimo</label>
+                  <input type="number" class="form-control" value="5">
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="card card-hover border-0 shadow-sm">
+              <div class="card-header bg-white border-0">
+                <h5 class="fw-bold">Exportar Datos</h5>
+              </div>
+              <div class="card-body">
+                <button class="btn btn-outline-primary w-100 mb-2">Exportar a CSV</button>
+                <button class="btn btn-outline-secondary w-100">Exportar a Excel</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Product Modal -->
+  <div class="modal fade" id="addProductModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Agregar Producto</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Nombre del Producto</label>
+              <input type="text" class="form-control" id="productName" placeholder="Ej. Laptop Pro X1">
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Categoría</label>
+              <select class="form-control" id="productCategory">
+                <option value="">Seleccionar categoría</option>
+                <option value="Electrónica">Electrónica</option>
+                <option value="Hogar">Hogar</option>
+                <option value="Oficina">Oficina</option>
+                <option value="Ropa">Ropa</option>
+                <option value="Otros">Otros</option>
+              </select>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Stock Actual</label>
+              <input type="number" class="form-control" id="productStock" value="0" min="0">
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Precio Unitario ($)</label>
+              <input type="number" class="form-control" id="productPrice" step="0.01" value="0">
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Proveedor</label>
+              <select class="form-control" id="productSupplier">
+                <option value="">Seleccionar proveedor</option>
+                <option value="TechCorp Inc">TechCorp Inc</option>
+                <option value="HomeGoods Co">HomeGoods Co</option>
+                <option value="OfficeSupply LLC">OfficeSupply LLC</option>
+              </select>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Ubicación</label>
+              <input type="text" class="form-control" id="productLocation" placeholder="Almacén A, Estante 3">
+            </div>
+            <div class="col-12 mb-3">
+              <label class="form-label">Descripción</label>
+              <textarea class="form-control" id="productDescription" rows="3" placeholder="Detalles adicionales..."></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-primary" id="saveProductBtn">Guardar Producto</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Supplier Modal -->
+  <div class="modal fade" id="addSupplierModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Agregar Proveedor</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">Nombre del Proveedor</label>
+            <input type="text" class="form-control" id="supplierName" placeholder="Ej. TechCorp Inc">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Contacto</label>
+            <input type="text" class="form-control" id="supplierContact" placeholder="Nombre del contacto">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Teléfono</label>
+            <input type="tel" class="form-control" id="supplierPhone" placeholder="(555) 123-4567">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Email</label>
+            <input type="email" class="form-control" id="supplierEmail" placeholder="contacto@empresa.com">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Dirección</label>
+            <textarea class="form-control" id="supplierAddress" rows="2" placeholder="Calle Principal 123"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-primary" id="saveSupplierBtn">Guardar Proveedor</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    // Initialize Lucide icons
+    lucide.createIcons();
+
+    // State
+    let products = JSON.parse(localStorage.getItem('crm_products')) || [];
+    let suppliers = JSON.parse(localStorage.getItem('crm_suppliers')) || [];
+
+    // DOM Elements
+    const pages = document.querySelectorAll('[id^="page-"]');
+    const sidebarItems = document.querySelectorAll('.sidebar-item');
+    const toggleSidebar = document.getElementById('toggleSidebar');
+    const sidebar = document.getElementById('sidebar');
+    const searchInput = document.getElementById('searchInput');
+
+    // Render Dashboard Stats
+    function updateDashboardStats() {
+      const totalProducts = products.length;
+      const lowStock = products.filter(p => p.stock <= 5).length;
+      const totalValue = products.reduce((sum, p) => sum + (p.price * p.stock), 0).toFixed(2);
+      const totalSuppliers = suppliers.length;
+
+      document.getElementById('totalProducts').textContent = totalProducts;
+      document.getElementById('lowStock').textContent = lowStock;
+      document.getElementById('totalValue').textContent = '$' + totalValue;
+      document.getElementById('totalSuppliers').textContent = totalSuppliers;
+
+      // Low stock alerts
+      const lowStockList = document.getElementById('lowStockList');
+      if (lowStock > 0) {
+        lowStockList.innerHTML = products
+          .filter(p => p.stock <= 5)
+          .map(p => `
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+              <span>${p.name} (${p.stock} unidades)</span>
+              <span class="badge bg-danger">¡Bajo stock!</span>
+            </li>
+          `).join('');
+      } else {
+        lowStockList.innerHTML = '<li class="list-group-item d-flex justify-content-between align-items-center"><span>No hay alertas</span></li>';
+      }
+    }
+
+    // Render Products Table
+    function renderProductsTable() {
+      const tbody = document.getElementById('productTableBody');
+      if (!products.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center">No hay productos registrados. Agrega uno nuevo.</td></tr>';
+        return;
+      }
+
+      const filterCategory = document.getElementById('filterCategory').value;
+      const filtered = filterCategory 
+        ? products.filter(p => p.category === filterCategory)
+        : products;
+
+      tbody.innerHTML = filtered.map(p => `
+        <tr>
+          <td>${p.name}</td>
+          <td>${p.category}</td>
+          <td>
+            <span class="badge badge-stock ${p.stock <= 5 ? 'badge-low' : 'badge-high'}">${p.stock}</span>
+          </td>
+          <td>$${p.price.toFixed(2)}</td>
+          <td>${p.supplier}</td>
+          <td>
+            <button class="btn btn-sm btn-outline-primary edit-btn" data-id="${p.id}">Editar</button>
+            <button class="btn btn-sm btn-outline-danger delete-btn" data-id="${p.id}">Eliminar</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // Render Suppliers Table
+    function renderSuppliersTable() {
+      const tbody = document.getElementById('supplierTableBody');
+      if (!suppliers.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center">No hay proveedores registrados.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = suppliers.map(s => `
+        <tr>
+          <td>${s.name}</td>
+          <td>${s.contact}</td>
+          <td>${s.phone}</td>
+          <td>${s.email}</td>
+          <td>
+            <button class="btn btn-sm btn-outline-primary edit-supplier-btn" data-id="${s.id}">Editar</button>
+            <button class="btn btn-sm btn-outline-danger delete-supplier-btn" data-id="${s.id}">Eliminar</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // Render Inventory Chart
+    function renderInventoryChart() {
+      const ctx = document.getElementById('inventoryChart').getContext('2d');
+      const categories = {};
+      products.forEach(p => {
+        categories[p.category] = (categories[p.category] || 0) + p.stock;
+      });
+
+      new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: Object.keys(categories),
+          datasets: [{
+            label: 'Unidades en stock',
+            data: Object.values(categories),
+            backgroundColor: '#3b82f6',
+            borderColor: '#2563eb',
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, grid: { display: false } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    // Save Product
+    document.getElementById('saveProductBtn').addEventListener('click', () => {
+      const name = document.getElementById('productName').value.trim();
+      const category = document.getElementById('productCategory').value;
+      const stock = parseInt(document.getElementById('productStock').value) || 0;
+      const price = parseFloat(document.getElementById('productPrice').value) || 0;
+      const supplier = document.getElementById('productSupplier').value;
+      const location = document.getElementById('productLocation').value;
+      const description = document.getElementById('productDescription').value;
+
+      if (!name || !category || !supplier) {
+        alert('Por favor, completa los campos obligatorios.');
+        return;
+      }
+
+      const product = {
+        id: Date.now(),
+        name,
+        category,
+        stock,
+        price,
+        supplier,
+        location,
+        description,
+        createdAt: new Date().toISOString()
+      };
+
+      products.push(product);
+      localStorage.setItem('crm_products', JSON.stringify(products));
+      bootstrap.Modal.getInstance(document.getElementById('addProductModal')).hide();
+      renderProductsTable();
+      updateDashboardStats();
+      renderInventoryChart();
+    });
+
+    // Save Supplier
+    document.getElementById('saveSupplierBtn').addEventListener('click', () => {
+      const name = document.getElementById('supplierName').value.trim();
+      const contact = document.getElementById('supplierContact').value.trim();
+      const phone = document.getElementById('supplierPhone').value.trim();
+      const email = document.getElementById('supplierEmail').value.trim();
+      const address = document.getElementById('supplierAddress').value.trim();
+
+      if (!name || !email) {
+        alert('El nombre y email son obligatorios.');
+        return;
+      }
+
+      const supplier = {
+        id: Date.now(),
+        name,
+        contact,
+        phone,
+        email,
+        address,
+        createdAt: new Date().toISOString()
+      };
+
+      suppliers.push(supplier);
+      localStorage.setItem('crm_suppliers', JSON.stringify(suppliers));
+      bootstrap.Modal.getInstance(document.getElementById('addSupplierModal')).hide();
+      renderSuppliersTable();
+    });
+
+    // Event Listeners
+    document.addEventListener('DOMContentLoaded', () => {
+      // Initialize
+      renderProductsTable();
+      renderSuppliersTable();
+      updateDashboardStats();
+      renderInventoryChart();
+
+      // Sidebar Navigation
+      sidebarItems.forEach(item => {
+        item.addEventListener('click', e => {
+          e.preventDefault();
+          const page = item.getAttribute('data-page');
+          pages.forEach(p => p.classList.add('d-none'));
+          document.getElementById(`page-${page}`).classList.remove('d-none');
+          sidebarItems.forEach(i => i.classList.remove('active'));
+          item.classList.add('active');
+        });
+      });
+
+      // Toggle Sidebar
+      toggleSidebar?.addEventListener('click', () => {
+        sidebar.classList.toggle('collapsed');
+      });
+
+      // Search
+      searchInput.addEventListener('input', () => {
+        const query = searchInput.value.toLowerCase();
+        const filtered = products.filter(p => 
+          p.name.toLowerCase().includes(query) ||
+          p.category.toLowerCase().includes(query) ||
+          p.supplier.toLowerCase().includes(query)
+        );
+        
+        // Filter table on products page
+        if (document.getElementById('page-products').style.display !== 'none') {
+          const tbody = document.getElementById('productTableBody');
+          if (filtered.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center">No se encontraron productos.</td></tr>';
+          } else {
+            tbody.innerHTML = filtered.map(p => `
+              <tr>
+                <td>${p.name}</td>
+                <td>${p.category}</td>
+                <td>
+                  <span class="badge badge-stock ${p.stock <= 5 ? 'badge-low' : 'badge-high'}">${p.stock}</span>
+                </td>
+                <td>$${p.price.toFixed(2)}</td>
+                <td>${p.supplier}</td>
+                <td>
+                  <button class="btn btn-sm btn-outline-primary edit-btn" data-id="${p.id}">Editar</button>
+                  <button class="btn btn-sm btn-outline-danger delete-btn" data-id="${p.id}">Eliminar</button>
+                </td>
+              </tr>
+            `).join('');
+          }
+        }
+      });
+
+      // Delete Product
+      document.addEventListener('click', e => {
+        if (e.target.classList.contains('delete-btn')) {
+          const id = parseInt(e.target.dataset.id);
+          if (confirm('¿Estás seguro de eliminar este producto?')) {
+            products = products.filter(p => p.id !== id);
+            localStorage.setItem('crm_products', JSON.stringify(products));
+            renderProductsTable();
+            updateDashboardStats();
+            renderInventoryChart();
+          }
+        }
+      });
+
+      // Delete Supplier
+      document.addEventListener('click', e => {
+        if (e.target.classList.contains('delete-supplier-btn')) {
+          const id = parseInt(e.target.dataset.id);
+          if (confirm('¿Estás seguro de eliminar este proveedor?')) {
+            suppliers = suppliers.filter(s => s.id !== id);
+            localStorage.setItem('crm_suppliers', JSON.stringify(suppliers));
+            renderSuppliersTable();
+          }
+        }
+      });
+
+      // Filter by category
+      document.getElementById('filterCategory').addEventListener('change', () => {
+        renderProductsTable();
+      });
+    });
+  </script>
+</body>
+</html>
